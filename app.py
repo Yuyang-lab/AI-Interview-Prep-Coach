@@ -1,4 +1,4 @@
-import pandas as pd
+from src.llm_feedback import generate_llm_feedback
 from io import BytesIO
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer
 from reportlab.lib.styles import getSampleStyleSheet
@@ -162,22 +162,6 @@ if st.button("Analyze"):
         st.subheader("Resume-Job Match Score")
         st.metric("Match Score", f"{match_score}%")
         st.progress(match_score / 100)
-        chart_data = pd.DataFrame({
-            "Category": ["Matched Skills", "Missing Skills"],
-            "Count": [matched_skills_count, missing_skills_count]
-        })
-
-        st.divider()
-        st.subheader("Skills Overview")
-
-        col1, col2 = st.columns(2)
-
-        with col1:
-            st.metric("Matched Skills", matched_skills_count)
-
-        with col2:
-            st.metric("Missing Skills", missing_skills_count)
-
 
         st.divider()
         st.subheader("Resume Analysis Summary")
@@ -226,26 +210,24 @@ if st.button("Analyze"):
         else:
             st.write("No major missing skills detected.")
 
+        with st.spinner("Generating AI feedback report..."):
+            feedback_report = generate_llm_feedback(
+                resume_text,
+                job_description,
+                match_score,
+                matching_skills,
+                missing_skills
+        )
+            
+        st.divider()
+        st.subheader("🤖 AI Interview Coach Report")
+        st.write(feedback_report)
+
         st.divider()
         st.subheader("Resume Suggestions")
 
         for suggestion in suggestions:
             st.write(f"- {suggestion}")
-
-        feedback_report = f"""
-        Overall Assessment:
-
-        Your resume matches approximately {match_score}% of the job requirements.
-
-        You demonstrate strengths in:
-        {", ".join(matching_skills) if matching_skills else "No major matching skills detected"}.
-
-        Key skill gaps:
-        {", ".join(missing_skills) if missing_skills else "No major skill gaps detected"}.
-
-        To improve your chances, focus on adding missing technologies,
-        quantifying project outcomes, and emphasizing project impact.
-        """
 
         st.divider()
         st.subheader("Likely Technical Questions")
@@ -266,9 +248,8 @@ if st.button("Analyze"):
             st.write(f"{i}. {question}")
         
         st.divider()
-        st.subheader("Final Interview Prep Report")
-
-        st.write(feedback_report)
+        st.subheader("Download Report")
+        
         download_report = f"""
         AI Interview Prep Coach Report
 
